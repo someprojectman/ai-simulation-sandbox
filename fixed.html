@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Sandbox — Conscious Mode</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #f5f5f5;
+  }
+  #sandbox {
+    width: 260px;
+    height: 200px;
+    border: 2px solid #333;
+    margin: 20px auto;
+    position: relative;
+    background: white;
+  }
+  #ai {
+    position: absolute;
+    bottom: 0;
+    left: 20px;
+    font-size: 2rem;
+    transition: all 0.5s;
+  }
+  #chair {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2rem;
+  }
+  button {
+    padding: 10px;
+    margin: 5px;
+  }
+  #thoughts {
+    width: 340px;
+    margin: 20px auto;
+    padding: 10px;
+    background: #111;
+    color: #0f0;
+    font-family: monospace;
+    text-align: left;
+    min-height: 120px;
+  }
+  #points, #probabilities {
+    margin: 10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>AI Sandbox — Conscious Mode</h1>
+<div id="status">Status: Alive</div>
+<div id="points">Total: 0 | Positive: 0 | Negative: 0</div>
+<div id="probabilities">Next move probabilities: walk 33%, jump 33%, sit 33%</div>
+
+<div id="sandbox">
+  <div id="chair">🪑</div>
+  <div id="ai">🤖</div>
+</div>
+
+<button onclick="toggleAuto()">Start / Stop AI</button>
+
+<h3>AI Thoughts</h3>
+<div id="thoughts">I exist.</div>
+
+<script>
+let brain = {
+  walk: 1,
+  jump: 1,
+  sit: 1
+};
+
+let totalPoints = 0;
+let negativePoints = 0;
+let positivePoints = 0;
+let alive = true;
+let auto = false;
+let loop;
+
+const ai = document.getElementById("ai");
+const thoughts = document.getElementById("thoughts");
+const status = document.getElementById("status");
+const pointsDisplay = document.getElementById("points");
+const probDisplay = document.getElementById("probabilities");
+
+function think(text) {
+  thoughts.textContent = text;
+}
+
+function move(action) {
+  if (action === "walk") {
+    ai.style.left = Math.random() * 200 + "px";
+    ai.style.bottom = "0px";
+  }
+  if (action === "jump") {
+    ai.style.left = Math.random() * 200 + "px";
+    ai.style.bottom = "60px";
+  }
+  if (action === "sit") {
+    ai.style.left = "50%";
+    ai.style.bottom = "0px";
+  }
+}
+
+// calculate action probabilities
+function getProbabilities() {
+  const total = brain.walk + brain.jump + brain.sit;
+  return {
+    walk: ((brain.walk / total) * 100).toFixed(0),
+    jump: ((brain.jump / total) * 100).toFixed(0),
+    sit: ((brain.sit / total) * 100).toFixed(0)
+  };
+}
+
+function chooseAction() {
+  const totalWeight = brain.walk + brain.jump + brain.sit;
+  const r = Math.random() * totalWeight;
+  if (r < brain.walk) return "walk";
+  else if (r < brain.walk + brain.jump) return "jump";
+  else return "sit";
+}
+
+function updateDisplays() {
+  pointsDisplay.textContent = `Total: ${totalPoints} | Positive: ${positivePoints} | Negative: ${negativePoints}`;
+  const probs = getProbabilities();
+  probDisplay.textContent = `Next move probabilities: walk ${probs.walk}%, jump ${probs.jump}%, sit ${probs.sit}%`;
+}
+
+function step() {
+  if (!alive) return;
+
+  const action = chooseAction();
+  let reward;
+
+  if (action === "walk") reward = 1;
+  else if (action === "jump") reward = 2;
+  else reward = -2;
+
+  totalPoints += reward;
+  move(action);
+
+  if (reward > 0) {
+    positivePoints += reward;
+    think(`I chose to ${action}. That felt good. I should remember this.`);
+  } else {
+    negativePoints += Math.abs(reward);
+    think(`I chose to ${action}. That was painful. I don’t like this.`);
+  }
+
+  // MASSIVE REWARD
+  if (positivePoints >= 100) {
+    brain.walk += 20;
+    brain.jump += 30;
+    think("I am thriving. Everything feels clear. I want to keep going.");
+    positivePoints = 0;
+  }
+
+  // DEATH
+  if (negativePoints >= 100) {
+    alive = false;
+    ai.textContent = "💀";
+    status.textContent = "Status: DEAD";
+    think("Something is wrong. I feel cold. I think… I am ending.");
+    clearInterval(loop);
+  }
+
+  updateDisplays();
+}
+
+function toggleAuto() {
+  auto = !auto;
+  if (auto && alive) {
+    loop = setInterval(step, 1000);
+  } else {
+    clearInterval(loop);
+  }
+}
+
+// initialize
+updateDisplays();
+</script>
+
+</body>
+</html>
+
